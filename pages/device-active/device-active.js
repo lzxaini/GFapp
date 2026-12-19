@@ -1,6 +1,7 @@
 import {
   onMqttReady
 } from '../../utils/mqttReady';
+import { deviceActivationStatusApi } from '../../api/api';
 const app = getApp();
 import {
   showMessage
@@ -10,6 +11,7 @@ Page({
     marginBottom: app.globalData.marginBottom,
     cdnUrl: app.globalData.cdnUrl,
     deviceFlag: false,
+    failureReason: '',
     deviceId: '',
     reconnectInterval: 2000, // 重试间隔（单位：ms）
     reconnectMaxCount: 20, // 最多重试次数
@@ -41,6 +43,7 @@ Page({
     });
   },
   onUnload() {
+    this.stopConfirmation();
     const mqttClient = app.globalData.mqttClient;
     wx.eventCenter.off('mqtt-ready', this.subscribeTopic);
     wx.eventCenter.off('mqtt-message', this.handleMsg);
@@ -68,10 +71,11 @@ Page({
       result
     } = message;
     if (topic === `/resp/${this.data.deviceId}` && msg === '06000001') {
-      this.setData({
-        deviceFlag: true
-      });
-      this.clearReconnect(); // 停止重连
+      this.clearReconnect();
+      if (this.confirming || this.data.deviceFlag || this.data.failureReason) return;
+      this.confirming = true;
+      this.confirmDeadline = setTimeout(() => this.failConfirmation('确认启动授权超时，请重新扫码'), 12000);
+      this.confirmActivation();
       // wx.redirectTo({
       //   url: `/pages/device-use/device-use?deviceId=${this.data.deviceId}`,
       // });
@@ -99,6 +103,35 @@ Page({
     //     }, 1000);
     //   }, 7 * 1000)
     // }
+  },
+
+  // 设备确认与服务端入队处理有时差，收到 06 只停止下发，不提前提示成功。
+  async confirmActivation() {
+    try {
+      const { data } = await deviceActivationStatusApi(this.data.deviceId);
+      if (!this.confirming) return;
+      if (data.status === 'READY' || data.status === 'USED') {
+        this.stopConfirmation();
+        this.setData({ deviceFlag: true });
+      } else if (data.status === 'PENDING') {
+        this.confirmTimer = setTimeout(() => this.confirmActivation(), 500);
+      } else {
+        this.failConfirmation(data.reason || '设备未获得启动授权，请重新扫码');
+      }
+    } catch (error) {
+      this.failConfirmation('启动授权确认失败，请重新扫码');
+    }
+  },
+  failConfirmation(reason) {
+    if (!this.confirming) return;
+    this.stopConfirmation();
+    this.setData({ failureReason: reason });
+    showMessage('error', reason, 3000, this);
+  },
+  stopConfirmation() {
+    this.confirming = false;
+    clearTimeout(this.confirmDeadline);
+    clearTimeout(this.confirmTimer);
   },
 
   // 引导
@@ -231,6 +264,7 @@ Page({
   },
   // navBar的左侧返回
   handleBack() {
+    this.stopConfirmation()
     this.clearReconnect()
     // 获取当前页面栈实例
     let pages = getCurrentPages();

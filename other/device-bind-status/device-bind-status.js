@@ -63,7 +63,7 @@ Page({
         if (res.data) {
           this.activetionDevice(serialNumber)
         } else {
-          this.message('warning', '您暂无使用次数，请联系管理员！', 3000);
+          this.message('warning', res.msg || '设备暂时不能启动，请重新扫码', 3000);
         }
       }
     })

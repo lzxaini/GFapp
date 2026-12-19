@@ -164,7 +164,7 @@ Page({
             context: this,
             offset: [90, 32],
             duration: 3000,
-            content: '您暂无使用点数，请联系管理员！',
+            content: res.msg || '设备暂时不能启动，请重新扫码',
           });
         }
       }

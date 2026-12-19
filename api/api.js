@@ -304,7 +304,14 @@ export function getStoresTeamListApi(data) {
  */
 export function sanStartDeviceApi(serialNumber) {
   return request({
-    url: `/gf/device/service/${serialNumber}`,
+    url: `/gf/device/service/${encodeURIComponent(serialNumber)}`,
+    method: 'get',
+  })
+}
+
+export function deviceActivationStatusApi(serialNumber) {
+  return request({
+    url: `/gf/device/service/${encodeURIComponent(serialNumber)}/status`,
     method: 'get',
   })
 }

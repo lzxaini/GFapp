@@ -3,6 +3,7 @@
     <view slot="title" class="navBar_title">
       <view class="{{deviceFlag ? 'green': 'green red'}}"></view>
       <view class="text" wx:if="{{deviceFlag}}">设备已激活…</view>
+      <view class="text" wx:elif="{{failureReason}}">设备激活失败</view>
       <t-loading wx:else theme="circular" size="40rpx" text="正在激活..." class="wrapper" />
     </view>
   </t-navbar>
@@ -14,10 +15,10 @@
     <view class="text">激活搞定啦！请移步仪器终端进行操作</view>
   </view>
   <view class="device_info" wx:else>
-    <view class="title">正在激活...</view>
-    <view class="text">正在激活设备，请耐心等待！</view>
+    <view class="title">{{failureReason ? '激活失败' : '正在激活...'}}</view>
+    <view class="text">{{failureReason || '正在激活设备，请耐心等待！'}}</view>
   </view>
-  <view class="device_card" wx:if="{{deviceFlag}}" wx:if="{{deviceFlag}}">
+  <view class="device_card" wx:if="{{deviceFlag}}">
     <view class="item" bindtap="goUseDeviceInfo">
       <t-icon name="book-open" size="20" color="#9E81B3" />
       <view class="text">操作指南</view>
@@ -29,7 +30,7 @@
   </view>
   <view class="footer" style="margin-bottom: {{marginBottom}}">
     <!-- <view class="device_id">设备ID：{{deviceId}}</view> -->
-    <button class="save_btn" bindtap="handleBack" disabled="{{!deviceFlag}}">返回我的仪器</button>
+    <button class="save_btn" bindtap="handleBack" disabled="{{!deviceFlag && !failureReason}}">返回我的仪器</button>
   </view>
 </view>
 <t-guide t-class-back="skip-btn" t-class="action-btn" current="{{current}}" steps="{{steps}}"
