@@ -210,15 +210,14 @@ Page({
       this.message('warning', '请选择要充值的团队！');
       return;
     }
-    if (!rechargeAmount || isNaN(rechargeAmount) || Number(rechargeAmount) <= 0) {
-      this.message('warning', '请输入正确的充值点数！');
+    const value = String(rechargeAmount).trim()
+    if (!/^(?:\d+|\d*\.\d{1,2}0*)$/.test(value) || Number(value) <= 0 || Number(value) > 99999999.99) {
+      this.message('warning', '请输入 0.01 至 99999999.99 点，最多两位小数');
       return;
     }
-    console.log('this.data.form', this.data.form)
-    rechargeApi(this.data.form).then(res => {
-      console.log('res', res)
+    rechargeApi({ deptId, deptName, rechargeAmount: value }).then(res => {
       if (res.code === 200) {
-        this.message('success', `充值成功，充值点数 ${this.data.form.rechargeAmount} 点！`, 2000);
+        this.message('success', `充值成功，充值点数 ${value} 点！`, 2000);
         this.getRechargeRecords()
         this.setData({
           'pageObj.deptId': '',
